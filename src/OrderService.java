@@ -2,6 +2,8 @@ public class OrderService {
     private final MemoryOrderRepository repository = new MemoryOrderRepository();
     private final DiscountCalculator discounts = new DiscountCalculator();
     private final NotificationService notifications = new EmailNotification();
+    private final InvoiceGenerator invoices =
+    new InvoiceGenerator();
 
     public long processOrder(Order order, Payment payment) {
         long amount = discounts.finalAmount(order);
@@ -12,14 +14,11 @@ public class OrderService {
             collected = payment.pay(amount);
         }
         repository.save(order);
-        System.out.println(generateInvoice(order, amount, collected));
+        System.out.println(invoices.generateInvoice(order, amount, collected));
         sendNotification(order);
         return collected;
     }
-    public String generateInvoice(Order order, long amount, long collected) {
-        return "INVOICE " + order.getId() + " | total cents=" + amount
-                + " | collected cents=" + collected;
-    }
+    
     public void sendNotification(Order order) {
         notifications.sendEmail("Order confirmed: " + order.getId());
     }
