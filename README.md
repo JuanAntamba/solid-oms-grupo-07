@@ -3,12 +3,11 @@
 
 ## 1. Información del equipo
 
-- Grupo:
+- Grupo: 07
 - Integrantes:
-  - 
-  - 
-  - 
-  - 
+  - Juan Carlos Antamba
+  - Rodrigo Andrade
+  - Kevin Maquis
 
 ## 2. Objetivo
 
@@ -20,7 +19,7 @@ comportamiento funcional.
 
 | Principio | Violación identificada | Solución implementada | Beneficio obtenido |
 |-----------|------------------------|-----------------------|--------------------|
-| SRP       | OrderService contiene la lógica de generación de facturas.  | Se trasladó esta responsabilidad a InvoiceGenerator. | El formato de las facturas puede cambiar sin modificar OrderService, y se tiene mayor mantenibilidad. |
+| SRP       | `OrderService` tenía más de una razón para cambiar: además de coordinar el procesamiento (`processOrder`, `findOrder`), contenía la generación de facturas (`generateInvoice`) y la gestión de la confirmación (`sendNotification`, que además dependía de `NotificationService`). Cambiar el formato de la factura o el mensaje de confirmación obligaba a modificar la clase que procesa los pedidos, aunque el programa funcionara. | Se trasladó la generación de facturas a `InvoiceGenerator` y la confirmación del pedido a `OrderNotifier`. `OrderService` conserva la coordinación del procesamiento y delega en ambos componentes. | El formato de las facturas y el mensaje de confirmación pueden cambiar sin modificar `OrderService`. Clases más cohesivas, mayor mantenibilidad, menor riesgo de regresiones y componentes que se prueban por separado (`SolidScenariosTest`). |
 | OCP       |                        |                       |                    |
 | LSP       |                        |                       |                    |
 | ISP       |                        |                       |                    |

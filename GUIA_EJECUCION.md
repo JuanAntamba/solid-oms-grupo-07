@@ -72,13 +72,19 @@ Los importes se manejan en centavos enteros para evitar los problemas de represe
 Después de compilar la aplicación, compila las pruebas:
 
 ```sh
-javac -cp out -d out -sourcepath src test/OrderManagementTest.java
+javac -cp out -d out -sourcepath src test/OrderManagementTest.java test/SolidScenariosTest.java
 ```
 
-Ejecuta las pruebas:
+Ejecuta las pruebas de regresión originales:
 
 ```sh
 java -cp out OrderManagementTest
+```
+
+Ejecuta los escenarios adicionales de la refactorización SOLID (sección 4.1):
+
+```sh
+java -cp out SolidScenariosTest
 ```
 
 La clase `OrderManagementTest` utiliza Java puro. Cada comprobación exitosa imprime `PASS`; una comprobación fallida lanza `AssertionError` y detiene la ejecución. No requiere JUnit ni activar `-ea`.
@@ -101,6 +107,14 @@ Passed: 8
 ```
 
 También se imprimen las facturas y notificaciones correspondientes a los pedidos de prueba.
+
+### 4.1. Escenarios adicionales (`test/SolidScenariosTest.java`)
+
+Las ocho pruebas originales no cubren las funcionalidades nuevas ni los cambios de diseño. `SolidScenariosTest` conserva como código ejecutable las comprobaciones adicionales de cada principio; igual que la prueba original, imprime `PASS` por cada comprobación, se detiene ante el primer fallo y termina con `Passed: N`.
+
+| Principio | Escenarios verificados |
+|---|---|
+| SRP | `InvoiceGenerator` conserva el formato de la factura; `OrderNotifier` conserva la confirmación `EMAIL: Order confirmed: <id>` |
 
 **Importante:** las pruebas de regresión verifican el comportamiento funcional cubierto por las comprobaciones, no certifican el cumplimiento de SOLID. La calidad del diseño se evalúa mediante revisión del código y justificación técnica.
 
