@@ -39,6 +39,7 @@ public class SolidScenariosTest {
         lspScenarios();
         ispScenarios();
         dipScenarios();
+        integralScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -216,5 +217,43 @@ public class SolidScenariosTest {
                 new OrderNotifier(message -> sent.append(message)));
         captureOutput(() -> isolated.processOrder(new Order("D4", 10000, "VIP"), new CreditCardPayment()));
         check("DIP fake email sender receives confirmation", sent.toString().equals("Order confirmed: D4"));
+    }
+
+    // ---------- Verificación integral: tipos de cliente × modalidades de pago × repositorios ----------
+    // Cada combinación comprueba en conjunto el descuento (OCP), el cobro (LSP), el almacenamiento
+    // y la consulta (DIP) y la factura y la confirmación (SRP e ISP).
+    private static void integralScenarios() {
+        String[] customerTypes = { "REGULAR", "PREMIUM", "OTHER", "VIP" };
+        long[] expectedTotals = { 9500, 9000, 10000, 8000 };
+        Payment[] payments = { new CreditCardPayment(), new DeferredPayment() };
+        boolean[] collectsNow = { true, false };
+        OrderRepository[] repositories = { new MemoryOrderRepository(), new ListOrderRepository() };
+
+        int sequence = 0;
+        for (OrderRepository repository : repositories) {
+            OrderService service = newService(repository);
+            for (int t = 0; t < customerTypes.length; t++) {
+                for (int p = 0; p < payments.length; p++) {
+                    String id = "I" + (++sequence);
+                    Order order = new Order(id, 10000, customerTypes[t]);
+                    Payment payment = payments[p];
+                    long total = expectedTotals[t];
+                    long expectedCollected = collectsNow[p] ? total : 0;
+
+                    long[] collected = new long[1];
+                    String output = captureOutput(() ->
+                            collected[0] = service.processOrder(order, payment));
+
+                    check("INTEGRAL " + repository.getClass().getSimpleName() + " | "
+                                    + customerTypes[t] + " | " + payment.getClass().getSimpleName()
+                                    + ": total " + total + ", collected " + expectedCollected,
+                            collected[0] == expectedCollected
+                                    && service.findOrder(id) == order
+                                    && output.equals("INVOICE " + id + " | total cents=" + total
+                                            + " | collected cents=" + expectedCollected + "\n"
+                                            + "EMAIL: Order confirmed: " + id + "\n"));
+                }
+            }
+        }
     }
 }

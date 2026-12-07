@@ -120,6 +120,7 @@ Las ocho pruebas originales no cubren las funcionalidades nuevas ni los cambios 
 | LSP | Pedido sin descuento de 10000: `CreditCardPayment` cobra 10000 y `DeferredPayment` cobra 0; ambos se almacenan, facturan y confirman; ambas modalidades cumplen 0 ≤ cobrado ≤ importe; una modalidad nueva funciona sin cambiar `OrderService` |
 | ISP | `EmailNotification` solo implementa `EmailSender` (sin `sendSMS` ni `sendPush`); `OrderNotifier` depende solo de `EmailSender`; A01 REGULAR inmediato, A02 PREMIUM diferido y A03 VIP conservan descuento, cobro, factura y `EMAIL: Order confirmed: A0x` |
 | DIP | Con `MemoryOrderRepository` y con `ListOrderRepository`, sin cambiar `OrderService`: cobro inmediato y diferido, pedidos almacenados y consultados, pedido inexistente = `null`, facturas y confirmaciones; mismo id reemplaza el pedido; un doble de prueba de `EmailSender` recibe la confirmación |
+| Verificación integral | Los 4 tipos de cliente (REGULAR, PREMIUM, OTHER, VIP) × 2 modalidades de pago × 2 repositorios = 16 casos de 10000 centavos; en cada uno se comprueban el total con descuento (9500, 9000, 10000, 8000), el cobro (inmediato = total, diferido = 0), el almacenamiento y la consulta, la factura y la confirmación |
 
 Desde la versión con DIP, `OrderService` recibe sus dependencias por constructor; `Main` y las pruebas las crean y conectan (la prueba original solo adaptó su inicialización).
 

@@ -6,6 +6,7 @@
 - Grupo: 07
 - Integrantes:
   - Juan Carlos Antamba
+  - Rodrigo Andrade
   - Kevin Maquis
 
 ## 2. Objetivo
@@ -35,7 +36,7 @@ comportamiento funcional.
 | Generación de facturas y notificaciones | PASS: formato `INVOICE ...` y `EMAIL: Order confirmed: <id>` sin cambios, incluidos A01, A02 y A03 (escenarios SRP, ISP y DIP) |
 | Funcionamiento con un repositorio alternativo | PASS: `MemoryOrderRepository` y `ListOrderRepository` superan los mismos escenarios, incluido pedido inexistente = `null` (escenarios DIP) |
 
-Las comprobaciones adicionales están en `test/SolidScenariosTest.java` (`Passed: 40`) y se reproducen con los comandos de `GUIA_EJECUCION.md`, sección 4.
+Las comprobaciones adicionales están en `test/SolidScenariosTest.java` (`Passed: 56`) y se reproducen con los comandos de `GUIA_EJECUCION.md`, sección 4. Incluyen una verificación integral que combina los 4 tipos de cliente, las 2 modalidades de pago y los 2 repositorios (16 casos), y comprueba en cada uno el descuento, el cobro, el almacenamiento, la factura y la confirmación.
 
 ### Diseño final
 
