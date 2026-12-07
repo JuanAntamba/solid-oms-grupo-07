@@ -29,6 +29,7 @@ public class SolidScenariosTest {
 
     public static void main(String[] args) {
         srpScenarios();
+        ocpScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -44,5 +45,29 @@ public class SolidScenariosTest {
         OrderNotifier notifier = new OrderNotifier();
         String email = captureOutput(() -> notifier.sendNotification(order));
         check("SRP email confirmation preserved", email.equals("EMAIL: Order confirmed: S1\n"));
+    }
+
+    // ---------- OCP: políticas de descuento extensibles ----------
+    private static void ocpScenarios() {
+        DiscountCalculator calculator = new DiscountCalculator();
+        check("OCP REGULAR $100 -> $95",
+                calculator.finalAmount(new Order("O1", 10000, "REGULAR")) == 9500);
+        check("OCP PREMIUM $100 -> $90",
+                calculator.finalAmount(new Order("O2", 10000, "PREMIUM")) == 9000);
+        check("OCP OTHER $100 -> $100",
+                calculator.finalAmount(new Order("O3", 10000, "OTHER")) == 10000);
+
+        // Una política nueva (solo de prueba) se agrega sin modificar DiscountCalculator.
+        java.util.List<DiscountPolicy> policies =
+                new java.util.ArrayList<>(DiscountPolicies.registered());
+        policies.add(new DiscountPolicy() {
+            public boolean appliesTo(Order order) { return "STUDENT".equals(order.getCustomerType()); }
+            public int percentage() { return 15; }
+        });
+        DiscountCalculator extended = new DiscountCalculator(policies);
+        check("OCP new policy added without modifying calculator",
+                extended.finalAmount(new Order("O4", 10000, "STUDENT")) == 8500);
+        check("OCP existing policies unaffected by extension",
+                extended.finalAmount(new Order("O5", 10000, "REGULAR")) == 9500);
     }
 }
