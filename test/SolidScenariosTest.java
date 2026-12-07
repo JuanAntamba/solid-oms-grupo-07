@@ -27,12 +27,18 @@ public class SolidScenariosTest {
         return buffer.toString().replace("\r\n", "\n");
     }
 
+    /** Construye OrderService con el repositorio indicado y la confirmación por correo. */
+    private static OrderService newService(OrderRepository repository) {
+        return new OrderService(repository, new OrderNotifier(new EmailNotification()));
+    }
+
     public static void main(String[] args) {
         srpScenarios();
         ocpScenarios();
         vipScenarios();
         lspScenarios();
         ispScenarios();
+        dipScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -45,7 +51,7 @@ public class SolidScenariosTest {
                 invoices.generateInvoice(order, 9500, 9500)
                         .equals("INVOICE S1 | total cents=9500 | collected cents=9500"));
 
-        OrderNotifier notifier = new OrderNotifier();
+        OrderNotifier notifier = new OrderNotifier(new EmailNotification());
         String email = captureOutput(() -> notifier.sendNotification(order));
         check("SRP email confirmation preserved", email.equals("EMAIL: Order confirmed: S1\n"));
     }
@@ -80,7 +86,7 @@ public class SolidScenariosTest {
         check("VIP $100 -> $80 (10000 -> 8000 cents)",
                 new DiscountCalculator().finalAmount(vip) == 8000);
 
-        OrderService service = new OrderService();
+        OrderService service = newService(new MemoryOrderRepository());
         long[] collected = new long[1];
         String output = captureOutput(() ->
                 collected[0] = service.processOrder(vip, new CreditCardPayment()));
@@ -99,7 +105,7 @@ public class SolidScenariosTest {
         }
 
         // Escenarios de la guía: pedido sin descuento (OTHER) de 10000 centavos.
-        OrderService service = new OrderService();
+        OrderService service = newService(new MemoryOrderRepository());
         Order immediate = new Order("L1", 10000, "OTHER");
         Order deferred = new Order("L2", 10000, "OTHER");
         long[] collected = new long[2];
@@ -122,7 +128,7 @@ public class SolidScenariosTest {
             public long pay(long amountCents) { return amountCents / 2; }
         };
         long[] partial = new long[1];
-        captureOutput(() -> partial[0] = new OrderService()
+        captureOutput(() -> partial[0] = newService(new MemoryOrderRepository())
                 .processOrder(new Order("L3", 10000, "OTHER"), halfNow));
         check("LSP new payment type needs no special handling", partial[0] == 5000);
     }
@@ -149,7 +155,7 @@ public class SolidScenariosTest {
         check("ISP OrderNotifier depends only on EmailSender", onlyEmailSender);
 
         // Escenarios de la guía: A01 REGULAR inmediato, A02 PREMIUM diferido, A03 VIP.
-        OrderService service = new OrderService();
+        OrderService service = newService(new MemoryOrderRepository());
         long[] collected = new long[3];
         String output = captureOutput(() -> {
             collected[0] = service.processOrder(new Order("A01", 10000, "REGULAR"), new CreditCardPayment());
@@ -166,5 +172,49 @@ public class SolidScenariosTest {
                 + "EMAIL: Order confirmed: A02\n"
                 + "INVOICE A03 | total cents=8000 | collected cents=8000\n"
                 + "EMAIL: Order confirmed: A03\n"));
+    }
+
+    // ---------- DIP: OrderService depende de OrderRepository y la recibe desde el exterior ----------
+    private static void dipScenarios() {
+        OrderRepository[] repositories = { new MemoryOrderRepository(), new ListOrderRepository() };
+        for (OrderRepository repository : repositories) {
+            String name = repository.getClass().getSimpleName();
+            OrderService service = newService(repository);
+            Order regular = new Order("D1", 10000, "REGULAR");
+            Order deferred = new Order("D2", 20000, "PREMIUM");
+            long[] collected = new long[2];
+            String output = captureOutput(() -> {
+                collected[0] = service.processOrder(regular, new CreditCardPayment());
+                collected[1] = service.processOrder(deferred, new DeferredPayment());
+            });
+            check("DIP " + name + ": immediate payment 9500", collected[0] == 9500);
+            check("DIP " + name + ": deferred payment 0", collected[1] == 0);
+            check("DIP " + name + ": regular order stored and found", service.findOrder("D1") == regular);
+            check("DIP " + name + ": deferred order stored and found", service.findOrder("D2") == deferred);
+            check("DIP " + name + ": unknown order returns null", service.findOrder("missing") == null);
+            check("DIP " + name + ": invoices and confirmations preserved", output.equals(
+                    "INVOICE D1 | total cents=9500 | collected cents=9500\n"
+                    + "EMAIL: Order confirmed: D1\n"
+                    + "INVOICE D2 | total cents=18000 | collected cents=0\n"
+                    + "EMAIL: Order confirmed: D2\n"));
+        }
+
+        // Garantía del contrato: guardar el mismo id reemplaza el pedido, igual que el repositorio original.
+        Order first = new Order("D3", 10000, "REGULAR");
+        Order replacement = new Order("D3", 30000, "VIP");
+        for (OrderRepository repository : new OrderRepository[] {
+                new MemoryOrderRepository(), new ListOrderRepository() }) {
+            repository.save(first);
+            repository.save(replacement);
+            check("DIP " + repository.getClass().getSimpleName() + ": same id replaces order",
+                    repository.find("D3") == replacement);
+        }
+
+        // Doble de prueba: se verifica la confirmación sin un canal real de correo.
+        StringBuilder sent = new StringBuilder();
+        OrderService isolated = new OrderService(new ListOrderRepository(),
+                new OrderNotifier(message -> sent.append(message)));
+        captureOutput(() -> isolated.processOrder(new Order("D4", 10000, "VIP"), new CreditCardPayment()));
+        check("DIP fake email sender receives confirmation", sent.toString().equals("Order confirmed: D4"));
     }
 }
