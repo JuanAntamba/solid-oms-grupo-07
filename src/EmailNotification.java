@@ -1,5 +1,4 @@
-public class EmailNotification implements NotificationService {
+/** Canal de correo electrónico: implementa únicamente la capacidad que realmente ofrece. */
+public class EmailNotification implements EmailSender {
     public void sendEmail(String message) { System.out.println("EMAIL: " + message); }
-    public void sendSMS(String message) { throw new UnsupportedOperationException("SMS unavailable"); }
-    public void sendPush(String message) { throw new UnsupportedOperationException("Push unavailable"); }
 }

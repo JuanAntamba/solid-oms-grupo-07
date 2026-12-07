@@ -32,6 +32,7 @@ public class SolidScenariosTest {
         ocpScenarios();
         vipScenarios();
         lspScenarios();
+        ispScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -124,5 +125,46 @@ public class SolidScenariosTest {
         captureOutput(() -> partial[0] = new OrderService()
                 .processOrder(new Order("L3", 10000, "OTHER"), halfNow));
         check("LSP new payment type needs no special handling", partial[0] == 5000);
+    }
+
+    // ---------- ISP: contratos de notificación específicos ----------
+    private static boolean declaresMethod(Class<?> type, String name) {
+        for (java.lang.reflect.Method method : type.getMethods()) {
+            if (method.getName().equals(name)) return true;
+        }
+        return false;
+    }
+
+    private static void ispScenarios() {
+        check("ISP EmailNotification offers email", new EmailNotification() instanceof EmailSender);
+        check("ISP EmailNotification exposes no unsupported SMS",
+                !declaresMethod(EmailNotification.class, "sendSMS"));
+        check("ISP EmailNotification exposes no unsupported push",
+                !declaresMethod(EmailNotification.class, "sendPush"));
+
+        boolean onlyEmailSender = true;
+        for (java.lang.reflect.Field field : OrderNotifier.class.getDeclaredFields()) {
+            if (!field.getType().equals(EmailSender.class)) onlyEmailSender = false;
+        }
+        check("ISP OrderNotifier depends only on EmailSender", onlyEmailSender);
+
+        // Escenarios de la guía: A01 REGULAR inmediato, A02 PREMIUM diferido, A03 VIP.
+        OrderService service = new OrderService();
+        long[] collected = new long[3];
+        String output = captureOutput(() -> {
+            collected[0] = service.processOrder(new Order("A01", 10000, "REGULAR"), new CreditCardPayment());
+            collected[1] = service.processOrder(new Order("A02", 20000, "PREMIUM"), new DeferredPayment());
+            collected[2] = service.processOrder(new Order("A03", 10000, "VIP"), new CreditCardPayment());
+        });
+        check("ISP A01 REGULAR immediate: discount and collection", collected[0] == 9500);
+        check("ISP A02 PREMIUM deferred: no immediate collection", collected[1] == 0);
+        check("ISP A03 VIP: 20% discount", collected[2] == 8000);
+        check("ISP invoices and email confirmations preserved", output.equals(
+                "INVOICE A01 | total cents=9500 | collected cents=9500\n"
+                + "EMAIL: Order confirmed: A01\n"
+                + "INVOICE A02 | total cents=18000 | collected cents=0\n"
+                + "EMAIL: Order confirmed: A02\n"
+                + "INVOICE A03 | total cents=8000 | collected cents=8000\n"
+                + "EMAIL: Order confirmed: A03\n"));
     }
 }
