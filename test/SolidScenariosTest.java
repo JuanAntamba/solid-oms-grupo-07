@@ -30,6 +30,7 @@ public class SolidScenariosTest {
     public static void main(String[] args) {
         srpScenarios();
         ocpScenarios();
+        vipScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -69,5 +70,20 @@ public class SolidScenariosTest {
                 extended.finalAmount(new Order("O4", 10000, "STUDENT")) == 8500);
         check("OCP existing policies unaffected by extension",
                 extended.finalAmount(new Order("O5", 10000, "REGULAR")) == 9500);
+    }
+
+    // ---------- OCP (etapa B): descuento VIP del 20 % ----------
+    private static void vipScenarios() {
+        Order vip = new Order("V1", 10000, "VIP");
+        check("VIP $100 -> $80 (10000 -> 8000 cents)",
+                new DiscountCalculator().finalAmount(vip) == 8000);
+
+        OrderService service = new OrderService();
+        long[] collected = new long[1];
+        String output = captureOutput(() ->
+                collected[0] = service.processOrder(vip, new CreditCardPayment()));
+        check("VIP order collected with discount", collected[0] == 8000);
+        check("VIP invoice shows discounted total",
+                output.contains("INVOICE V1 | total cents=8000 | collected cents=8000"));
     }
 }

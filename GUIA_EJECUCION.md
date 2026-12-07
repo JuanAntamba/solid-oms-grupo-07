@@ -116,6 +116,7 @@ Las ocho pruebas originales no cubren las funcionalidades nuevas ni los cambios 
 |---|---|
 | SRP | `InvoiceGenerator` conserva el formato de la factura; `OrderNotifier` conserva la confirmación `EMAIL: Order confirmed: <id>` |
 | OCP | REGULAR 10000 → 9500, PREMIUM 10000 → 9000, OTHER 10000 → 10000; una política nueva de prueba (STUDENT 15 %) se agrega sin modificar `DiscountCalculator` |
+| OCP (VIP) | VIP 10000 → 8000; un pedido VIP se cobra y factura por 8000 |
 
 **Importante:** las pruebas de regresión verifican el comportamiento funcional cubierto por las comprobaciones, no certifican el cumplimiento de SOLID. La calidad del diseño se evalúa mediante revisión del código y justificación técnica.
 

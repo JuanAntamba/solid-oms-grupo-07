@@ -11,6 +11,7 @@ public final class DiscountPolicies {
     public static List<DiscountPolicy> registered() {
         return Arrays.<DiscountPolicy>asList(
                 new RegularDiscountPolicy(),
-                new PremiumDiscountPolicy());
+                new PremiumDiscountPolicy(),
+                new VipDiscountPolicy());
     }
 }
