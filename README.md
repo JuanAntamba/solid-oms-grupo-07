@@ -6,7 +6,6 @@
 - Grupo: 07
 - Integrantes:
   - Juan Carlos Antamba
-  - Rodrigo Andrade
   - Kevin Maquis
 
 ## 2. Objetivo
@@ -29,23 +28,40 @@ comportamiento funcional.
 
 | Comprobación | Resultado (PASS / FAIL) |
 |--------------|-------------------------|
-| Compilación y ejecución | |
-| Ocho pruebas de regresión originales | |
-| Descuento VIP del 20 % | |
-| Pago inmediato y diferido | |
-| Generación de facturas y notificaciones | |
-| Funcionamiento con un repositorio alternativo | |
+| Compilación y ejecución | PASS: `Main` produce la misma salida que el proyecto original |
+| Ocho pruebas de regresión originales | PASS: `OrderManagementTest` → `Passed: 8`; solo se adaptó la inicialización de `OrderService` en DIP, sin cambiar comprobaciones ni resultados esperados |
+| Descuento VIP del 20 % | PASS: 10000 → 8000 centavos (escenarios VIP e ISP de `SolidScenariosTest`) |
+| Pago inmediato y diferido | PASS: inmediato 10000 → 10000 y diferido 10000 → 0, sin `instanceof` (escenarios LSP) |
+| Generación de facturas y notificaciones | PASS: formato `INVOICE ...` y `EMAIL: Order confirmed: <id>` sin cambios, incluidos A01, A02 y A03 (escenarios SRP, ISP y DIP) |
+| Funcionamiento con un repositorio alternativo | PASS: `MemoryOrderRepository` y `ListOrderRepository` superan los mismos escenarios, incluido pedido inexistente = `null` (escenarios DIP) |
+
+Las comprobaciones adicionales están en `test/SolidScenariosTest.java` (`Passed: 40`) y se reproducen con los comandos de `GUIA_EJECUCION.md`, sección 4.
+
+### Diseño final
+
+| Componente | Rol | Principio |
+|------------|-----|-----------|
+| `OrderService` | Coordina el procesamiento; recibe repositorio y notificador por constructor | SRP, DIP |
+| `InvoiceGenerator`, `OrderNotifier` | Generación de facturas y confirmación del pedido | SRP |
+| `DiscountCalculator`, `DiscountPolicy`, `RegularDiscountPolicy`, `PremiumDiscountPolicy`, `VipDiscountPolicy`, `DiscountPolicies` | Cálculo de descuentos extensible mediante políticas registradas | OCP |
+| `Payment`, `CreditCardPayment`, `DeferredPayment` | Contrato común de cobro (0 ≤ cobrado ≤ importe) | LSP |
+| `EmailSender`, `EmailNotification` | Contrato específico de notificación por correo | ISP |
+| `OrderRepository`, `MemoryOrderRepository`, `ListOrderRepository` | Contrato de almacenamiento e implementaciones intercambiables | DIP |
+| `Main` | Punto de composición de las implementaciones concretas | DIP |
 
 ## 5. Conclusión grupal
 
-Explica brevemente cuál fue la mejora de diseño más significativa
-del proyecto y por qué.
-
-Máximo 100 palabras.
+La mejora más significativa fue aplicar DIP junto con SRP. `OrderService` dejó de
+generar facturas, enviar confirmaciones y crear su almacenamiento: ahora solo coordina
+componentes cohesivos y depende del contrato `OrderRepository`, que recibe desde
+`Main`. Así el repositorio se sustituyó sin modificar la lógica de negocio y cada
+componente se verifica por separado. Además, OCP y LSP eliminaron condicionales por tipo
+(`if/else` de clientes e `instanceof` de pagos), por lo que el descuento VIP o una nueva
+modalidad de pago se incorporan agregando clases, sin modificar código ya probado.
 
 ## 6. Instrucciones de ejecución
 
-Consultar el archivo GUIA_EJECUCION.md.
+Consultar el archivo GUIA_EJECUCION.md (secciones 2 a 4).
 
-Si la refactorización requiere cambios en los comandos de
-compilación o ejecución, actualizar dicho archivo.
+Respecto al proyecto original, el comando de compilación de pruebas ahora incluye
+`test/SolidScenariosTest.java` y se agregó su ejecución con `java -cp out SolidScenariosTest`.
