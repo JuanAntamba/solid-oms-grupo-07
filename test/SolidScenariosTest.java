@@ -31,6 +31,7 @@ public class SolidScenariosTest {
         srpScenarios();
         ocpScenarios();
         vipScenarios();
+        lspScenarios();
         System.out.println("Passed: " + passed);
     }
 
@@ -85,5 +86,43 @@ public class SolidScenariosTest {
         check("VIP order collected with discount", collected[0] == 8000);
         check("VIP invoice shows discounted total",
                 output.contains("INVOICE V1 | total cents=8000 | collected cents=8000"));
+    }
+
+    // ---------- LSP: ambas modalidades cumplen el mismo contrato de Payment ----------
+    private static void lspScenarios() {
+        Payment[] payments = { new CreditCardPayment(), new DeferredPayment() };
+        for (Payment payment : payments) {
+            long collected = payment.pay(10000);
+            check("LSP contract 0 <= collected <= amount: " + payment.getClass().getSimpleName(),
+                    collected >= 0 && collected <= 10000);
+        }
+
+        // Escenarios de la guía: pedido sin descuento (OTHER) de 10000 centavos.
+        OrderService service = new OrderService();
+        Order immediate = new Order("L1", 10000, "OTHER");
+        Order deferred = new Order("L2", 10000, "OTHER");
+        long[] collected = new long[2];
+        String output = captureOutput(() -> {
+            collected[0] = service.processOrder(immediate, new CreditCardPayment());
+            collected[1] = service.processOrder(deferred, new DeferredPayment());
+        });
+        check("LSP CreditCardPayment 10000 -> collects 10000", collected[0] == 10000);
+        check("LSP DeferredPayment 10000 -> collects 0", collected[1] == 0);
+        check("LSP both orders stored",
+                service.findOrder("L1") == immediate && service.findOrder("L2") == deferred);
+        check("LSP both orders invoiced and confirmed", output.equals(
+                "INVOICE L1 | total cents=10000 | collected cents=10000\n"
+                + "EMAIL: Order confirmed: L1\n"
+                + "INVOICE L2 | total cents=10000 | collected cents=0\n"
+                + "EMAIL: Order confirmed: L2\n"));
+
+        // Una modalidad nueva que respeta el contrato funciona sin modificar OrderService.
+        Payment halfNow = new Payment() {
+            public long pay(long amountCents) { return amountCents / 2; }
+        };
+        long[] partial = new long[1];
+        captureOutput(() -> partial[0] = new OrderService()
+                .processOrder(new Order("L3", 10000, "OTHER"), halfNow));
+        check("LSP new payment type needs no special handling", partial[0] == 5000);
     }
 }

@@ -10,12 +10,7 @@ public class OrderService {
 
     public long processOrder(Order order, Payment payment) {
         long amount = discounts.finalAmount(order);
-        long collected;
-        if (payment instanceof DeferredPayment) {
-            collected = 0; // Current business rule: deferred payment is allowed.
-        } else {
-            collected = payment.pay(amount);
-        }
+        long collected = payment.pay(amount);
         repository.save(order);
         System.out.println(invoices.generateInvoice(order, amount, collected));
         notifier.sendNotification(order);
